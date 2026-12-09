@@ -4,12 +4,15 @@ export type CourtType = "F7";
 
 export type CameraPresetId = "estadio" | "arco" | "cenital";
 
+export type LightingMode = "afternoon" | "night";
+
 export type SlotStatus =
   | "libre"
   | "elegido"
   | "reservando"
   | "fijo"
-  | "ocupado";
+  | "ocupado"
+  | "pasado";
 
 export type TimeBand = "valle" | "prime";
 
@@ -29,13 +32,15 @@ export interface Court {
 
 export interface IncludedItem {
   id: string;
+  stat: string;
   title: string;
   detail: string;
-  tag: string;
+  featured?: boolean;
 }
 
 export interface CameraPreset {
   id: CameraPresetId;
+  code: string;
   label: string;
 }
 
@@ -49,12 +54,20 @@ export interface DayOption {
   isTomorrow: boolean;
 }
 
+export interface CordobaNowParts {
+  dateISO: string;
+  hour: number;
+  minute: number;
+  isOpen: boolean;
+}
+
 export interface TimeSlot {
   id: string;
   courtId: CourtId;
   dateISO: string;
   hour: number;
   timeLabel: string;
+  rangeLabel: string;
   band: TimeBand;
   price: number;
   status: SlotStatus;
@@ -69,6 +82,7 @@ export interface Booking {
   dateISO: string;
   dateLabel: string;
   timeLabel: string;
+  rangeLabel: string;
   band: TimeBand;
   captainName: string;
   whatsapp: string;
@@ -83,18 +97,19 @@ export interface Booking {
 
 export interface VenueInfo {
   name: string;
-  shortName: string;
   city: string;
   address: string;
   openFrom: string;
   openUntil: string;
   timezone: string;
   mapsUrl: string;
+  mapsEmbedUrl: string;
+  instagramUrl: string;
+  whatsappContactUrl: string;
 }
 
 export const VENUE_INFO: VenueInfo = {
   name: "LA CANCHA ARENA",
-  shortName: "LA CANCHA",
   city: "Río Tercero, Córdoba",
   address: "Av. Savio 1450, Río Tercero, Córdoba",
   openFrom: "14:00",
@@ -102,11 +117,16 @@ export const VENUE_INFO: VenueInfo = {
   timezone: "America/Argentina/Cordoba",
   mapsUrl:
     "https://www.google.com/maps/search/?api=1&query=Av.+Savio+1450+Rio+Tercero+Cordoba+Argentina",
+  mapsEmbedUrl:
+    "https://www.openstreetmap.org/export/embed.html?bbox=-64.1290%2C-32.1815%2C-64.1010%2C-32.1645&layer=mapnik&marker=-32.1730%2C-64.1150",
+  instagramUrl: "https://instagram.com/lacanchaarena.rio3",
+  whatsappContactUrl:
+    "https://wa.me/5493571540000?text=Hola%2C%20consulto%20por%20turnos%20o%20clima%20en%20LA%20CANCHA%20ARENA.",
 };
 
 export const COURT_F7: Court = {
   id: "cancha-f7",
-  name: "LA CANCHA ARENA · F7",
+  name: "LA CANCHA ARENA",
   shortLabel: "Fútbol 7 · Césped Sintético FIFA",
   type: "F7",
   surface: "Césped Sintético FIFA",
@@ -114,45 +134,46 @@ export const COURT_F7: Court = {
   playersCount: 14,
   dimensionsLabel: "42 × 24 m",
   vallePrice: 42000,
-  primePrice: 58000,
+  primePrice: 56000,
   lightingLabel: "4 torres LED 600W",
 };
 
 export const INCLUDED_ITEMS: IncludedItem[] = [
   {
-    id: "kit-juego",
-    title: "Pelota y 14 pecheras",
+    id: "iluminacion",
+    stat: "4 torres LED · 0% sombra",
+    title: "Torres LED de estadio",
     detail:
-      "Pelota N° 5 calibrada y dos juegos de pecheras limpias listos al costado del campo.",
-    tag: "Incluido",
+      "Iluminación perimetral uniforme de alta potencia sobre todo el campo hasta las 00:00.",
+    featured: true,
+  },
+  {
+    id: "kit-juego",
+    stat: "N° 5 + 14 pecheras",
+    title: "Pelota y pecheras",
+    detail:
+      "Pelota calibrada y dos juegos de pecheras limpias listos al costado del campo.",
   },
   {
     id: "vestuarios",
+    stat: "Agua caliente 365 días",
     title: "Vestuarios y duchas",
     detail:
-      "Agua caliente todo el año, lockers individuales y sector de hidratación sin costo extra.",
-    tag: "Incluido",
+      "Duchas con agua caliente todo el año, lockers individuales y sector de hidratación.",
   },
   {
     id: "cochera",
-    title: "Estacionamiento iluminado",
+    stat: "Playa sobre Av. Savio",
+    title: "Estacionamiento propio",
     detail:
-      "Playa propia sobre Av. Savio con lugar para autos y motos durante todo el turno.",
-    tag: "Incluido",
-  },
-  {
-    id: "iluminacion",
-    title: "Torres LED de estadio",
-    detail:
-      "Cuatro reflectores perimetrales de alta potencia sin zonas de sombra hasta las 00:00.",
-    tag: "Incluido",
+      "Cochera iluminada dentro del predio para autos y motos durante todo el partido.",
   },
 ];
 
 export const CAMERA_PRESETS: CameraPreset[] = [
-  { id: "estadio", label: "Estadio" },
-  { id: "arco", label: "Desde el arco" },
-  { id: "cenital", label: "Cenital" },
+  { id: "estadio", code: "CAM 1", label: "Estadio" },
+  { id: "arco", code: "CAM 2", label: "Arco" },
+  { id: "cenital", code: "CAM 3", label: "Cenital" },
 ];
 
 export const VALLE_HOURS = [14, 15, 16, 17, 18] as const;
@@ -175,7 +196,7 @@ const MONTH_NAMES_SHORT = [
   "Dic",
 ];
 
-export const INITIAL_FALLBACK_DATE_ISO = "2026-12-08";
+export const INITIAL_FALLBACK_DATE_ISO = "2026-12-09";
 
 function toLocalDateISO(date: Date): string {
   const year = date.getFullYear();
@@ -184,8 +205,37 @@ function toLocalDateISO(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function getTodayLocalDateISO(): string {
-  return toLocalDateISO(new Date());
+/**
+ * Lee fecha y hora actuales en America/Argentina/Cordoba (invocar en cliente).
+ */
+export function getCordobaNowParts(now: Date = new Date()): CordobaNowParts {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: VENUE_INFO.timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+
+  const parts = formatter.formatToParts(now);
+  const getPart = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "00";
+
+  const year = getPart("year");
+  const month = getPart("month");
+  const day = getPart("day");
+  const rawHour = Number(getPart("hour"));
+  const hour = rawHour === 24 ? 0 : rawHour;
+  const minute = Number(getPart("minute"));
+
+  return {
+    dateISO: `${year}-${month}-${day}`,
+    hour,
+    minute,
+    isOpen: hour >= 14 && hour <= 23,
+  };
 }
 
 export function getNext7Days(
@@ -206,10 +256,10 @@ export function getNext7Days(
     return {
       dateISO: toLocalDateISO(dt),
       shortLabel: isToday
-        ? "Hoy"
+        ? `Hoy · ${dayNumber} ${monthShort}`
         : isTomorrow
-          ? "Mañana"
-          : `${dayName} ${dayNumber}`,
+          ? `Mañana · ${dayNumber} ${monthShort}`
+          : `${dayName} · ${dayNumber} ${monthShort}`,
       dayName,
       dayNumber,
       monthShort,
@@ -220,10 +270,9 @@ export function getNext7Days(
 }
 
 export function formatDayTitle(day: DayOption): string {
-  if (day.isToday) return `Hoy · ${day.dayName} ${day.dayNumber} ${day.monthShort}`;
-  if (day.isTomorrow)
-    return `Mañana · ${day.dayName} ${day.dayNumber} ${day.monthShort}`;
-  return `${day.dayName} ${day.dayNumber} ${day.monthShort}`;
+  if (day.isToday) return `Hoy · ${day.dayNumber} ${day.monthShort}`;
+  if (day.isTomorrow) return `Mañana · ${day.dayNumber} ${day.monthShort}`;
+  return `${day.dayName} · ${day.dayNumber} ${day.monthShort}`;
 }
 
 export function getBandForHour(hour: number): TimeBand {
@@ -232,17 +281,25 @@ export function getBandForHour(hour: number): TimeBand {
 
 export function getBaseSlotsForDay(
   dateISO: string,
-  dayIndex: number
+  dayIndex: number,
+  currentCordobaHour: number | null = null
 ): TimeSlot[] {
   return HOURS.map((hour) => {
     const band = getBandForHour(hour);
     const price = band === "valle" ? COURT_F7.vallePrice : COURT_F7.primePrice;
-    const timeLabel = `${String(hour).padStart(2, "0")}:00`;
+    const startLabel = `${String(hour).padStart(2, "0")}:00`;
+    const endHour = hour + 1 === 24 ? "00" : String(hour + 1).padStart(2, "0");
+    const rangeLabel = `${startLabel}–${endHour}:00`;
 
     let status: SlotStatus = "libre";
 
-    // Distribución determinística realista para cancha única F7
-    if (hour === 21 && dayIndex % 2 === 0) {
+    if (
+      dayIndex === 0 &&
+      currentCordobaHour !== null &&
+      hour <= currentCordobaHour
+    ) {
+      status = "pasado";
+    } else if (hour === 21 && dayIndex % 2 === 0) {
       status = "fijo";
     } else if (
       (dayIndex === 0 && hour === 22) ||
@@ -259,59 +316,11 @@ export function getBaseSlotsForDay(
       courtId: COURT_F7.id,
       dateISO,
       hour,
-      timeLabel,
+      timeLabel: startLabel,
+      rangeLabel,
       band,
       price,
       status,
     };
   });
-}
-
-export function createDemoBookings(days: DayOption[]): Booking[] {
-  const today = days[0];
-  const tomorrow = days[1] ?? days[0];
-  const primeTotal = COURT_F7.primePrice;
-  const perPlayer = Math.ceil(primeTotal / COURT_F7.playersCount);
-
-  return [
-    {
-      id: "demo-fut-4821",
-      code: "#FUT-4821",
-      courtId: COURT_F7.id,
-      courtName: COURT_F7.name,
-      courtType: "F7",
-      dateISO: today.dateISO,
-      dateLabel: formatDayTitle(today),
-      timeLabel: "21:00",
-      band: "prime",
-      captainName: "Lucas Fernández",
-      whatsapp: "+54 9 3571 54-2210",
-      email: "lucas.rio3@ejemplo.com",
-      totalPrice: primeTotal,
-      depositAmount: 0,
-      playersCount: COURT_F7.playersCount,
-      perPlayerPrice: perPlayer,
-      createdAt: "2026-12-08T18:10:00-03:00",
-      status: "confirmada",
-    },
-    {
-      id: "demo-fut-5190",
-      code: "#FUT-5190",
-      courtId: COURT_F7.id,
-      courtName: COURT_F7.name,
-      courtType: "F7",
-      dateISO: tomorrow.dateISO,
-      dateLabel: formatDayTitle(tomorrow),
-      timeLabel: "20:00",
-      band: "prime",
-      captainName: "Martín Pereyra",
-      whatsapp: "+54 9 3571 61-8842",
-      totalPrice: primeTotal,
-      depositAmount: 0,
-      playersCount: COURT_F7.playersCount,
-      perPlayerPrice: perPlayer,
-      createdAt: "2026-12-08T19:05:00-03:00",
-      status: "confirmada",
-    },
-  ];
 }

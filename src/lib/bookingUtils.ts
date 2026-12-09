@@ -1,6 +1,6 @@
 import { VENUE_INFO, type Booking } from "@/data/mockCourts";
 
-const STORAGE_KEY = "la-cancha-arena:f7-bookings:v2";
+const STORAGE_KEY = "la-cancha-arena:f7-bookings:v3";
 
 export function formatARS(amount: number): string {
   const rounded = Math.round(amount);
@@ -58,11 +58,11 @@ export function buildWhatsAppShareUrl(booking: Booking): string {
     `*CONVOCATORIA F7 — ${VENUE_INFO.name}*`,
     `Cancha: Fútbol 7 (42 × 24 m · Césped FIFA)`,
     `Día: ${booking.dateLabel}`,
-    `Hora: ${booking.timeLabel} hs (llegar 10 min antes)`,
-    `Lugar: ${VENUE_INFO.address}`,
-    `Código de ingreso: ${booking.code}`,
-    `Incluye: Pelota, 14 pecheras, vestuarios con duchas y cochera`,
-    `Valor total: ${formatARS(booking.totalPrice)} (Sin seña, se abona al llegar)`,
+    `Horario: ${booking.rangeLabel} hs (llegar 10 min antes)`,
+    `Dirección: ${VENUE_INFO.address}`,
+    `Código de acceso: ${booking.code}`,
+    `Todo incluido: pelota N° 5, 14 pecheras, duchas y cochera`,
+    `Total en cancha: ${formatARS(booking.totalPrice)} (Sin seña, se abona al llegar)`,
     `Por jugador (÷ ${booking.playersCount}): ${formatARS(booking.perPlayerPrice)} c/u`,
   ];
 
@@ -96,8 +96,8 @@ export function buildGoogleCalendarUrl(booking: Booking): string {
   const details = [
     `Código de ingreso: ${booking.code}`,
     `Capitán: ${booking.captainName}`,
-    `Todo incluido: pelota, 14 pecheras, duchas y cochera`,
-    `Valor en cancha: ${formatARS(booking.totalPrice)} (Sin seña)`,
+    `Todo incluido: pelota N° 5, 14 pecheras, duchas y cochera`,
+    `Total en cancha: ${formatARS(booking.totalPrice)} (Sin seña)`,
     `Por jugador (÷ ${booking.playersCount}): ${formatARS(booking.perPlayerPrice)}`,
   ].join("\n");
 
@@ -113,19 +113,16 @@ export function buildGoogleCalendarUrl(booking: Booking): string {
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-export function loadStoredBookings(demoBookings: Booking[]): Booking[] {
-  if (typeof window === "undefined") return demoBookings;
+export function loadStoredBookings(): Booking[] {
+  if (typeof window === "undefined") return [];
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(demoBookings));
-      return demoBookings;
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as Booking[];
-    if (!Array.isArray(parsed)) return demoBookings;
+    if (!Array.isArray(parsed)) return [];
     return parsed;
   } catch {
-    return demoBookings;
+    return [];
   }
 }
 

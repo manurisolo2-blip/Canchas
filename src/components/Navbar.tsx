@@ -2,18 +2,24 @@
 
 import { useEffect, useState } from "react";
 import { VENUE_INFO } from "@/data/mockCourts";
+import { BrandMark } from "./BrandMark";
 
 interface NavbarProps {
   bookingsCount: number;
+  isOpenNow: boolean;
   onOpenMyBookings: () => void;
 }
 
-export function Navbar({ bookingsCount, onOpenMyBookings }: NavbarProps) {
+export function Navbar({
+  bookingsCount,
+  isOpenNow,
+  onOpenMyBookings,
+}: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
-      setIsScrolled(window.scrollY > 8);
+      setIsScrolled(window.scrollY > 12);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -22,30 +28,38 @@ export function Navbar({ bookingsCount, onOpenMyBookings }: NavbarProps) {
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-[var(--z-sticky-nav)] h-[var(--banner-height)] transition-[background-color,border-color] duration-200 ${
-        isScrolled
-          ? "nav-translucent bg-[#070B0E]/92 backdrop-blur-md border-b border-[var(--border-subtle)]/80"
-          : "bg-gradient-to-b from-[#070B0E]/90 via-[#070B0E]/55 to-transparent border-b border-transparent"
+      style={{
+        backdropFilter: "blur(16px)",
+        WebkitBackdropFilter: "blur(16px)",
+        borderBottom: isScrolled
+          ? "1px solid rgba(255, 255, 255, 0.11)"
+          : "1px solid rgba(255, 255, 255, 0.06)",
+      }}
+      className={`nav-translucent fixed top-0 inset-x-0 z-[var(--z-sticky-nav)] h-[var(--banner-height)] transition-[background-color,border-color] duration-200 ${
+        isScrolled ? "bg-[#070B0E]/88" : "bg-[#070B0E]/60"
       }`}
     >
-      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-4 px-5 lg:px-12">
-        {/* Marca tipográfica pura sin cajita */}
+      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-12">
+        {/* Marca unificada + isotipo geométrico */}
         <a
           href="#top"
-          className="flex items-baseline gap-3 min-h-[44px] py-2 whitespace-nowrap"
+          className="flex items-center gap-2.5 min-h-[44px] py-1.5 whitespace-nowrap"
         >
-          <span className="font-display text-2xl font-extrabold uppercase tracking-wide text-[var(--text-primary)] leading-none">
-            {VENUE_INFO.shortName}
-          </span>
-          <span className="hidden sm:inline font-mono-code text-[11px] uppercase tracking-wider text-[var(--text-muted)] leading-none">
-            F7 · Río Tercero
+          <BrandMark className="h-7 w-7 shrink-0" />
+          <span className="flex flex-col leading-none">
+            <span className="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-wide text-[var(--text-primary)]">
+              {VENUE_INFO.name}
+            </span>
+            <span className="font-mono-code text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+              F7 · Río Tercero
+            </span>
           </span>
         </a>
 
-        {/* Navegación minimalista edge-aligned */}
+        {/* Estado en vivo de Argentina + enlaces + Mis Reservas */}
         <nav
           aria-label="Navegación principal"
-          className="flex items-center gap-5 sm:gap-7"
+          className="flex items-center gap-4 sm:gap-6"
         >
           <a
             href="#turnos"
@@ -55,23 +69,45 @@ export function Navbar({ bookingsCount, onOpenMyBookings }: NavbarProps) {
           </a>
           <a
             href="#incluido"
-            className="hidden md:inline-flex items-center min-h-[44px] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap leading-none"
+            className="hidden lg:inline-flex items-center min-h-[44px] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap leading-none"
           >
-            Qué incluye
+            Todo incluido
           </a>
-          <span className="hidden lg:inline-flex items-center font-mono-code text-xs text-[var(--text-muted)] whitespace-nowrap leading-none tabular-nums">
-            {VENUE_INFO.openFrom}–{VENUE_INFO.openUntil} HS
-          </span>
+          <a
+            href="#ubicacion"
+            className="hidden lg:inline-flex items-center min-h-[44px] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap leading-none"
+          >
+            Ubicación
+          </a>
+
+          {/* Indicador en vivo calculado con hora real de Argentina */}
+          <div className="hidden sm:inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                isOpenNow
+                  ? "bg-[var(--accent-sport)] animate-pulse-soft"
+                  : "bg-[var(--slot-peak-fg)]"
+              }`}
+              aria-hidden="true"
+            />
+            <span>
+              {isOpenNow
+                ? `Abierto hoy · hasta ${VENUE_INFO.openUntil}`
+                : `Abre hoy a las ${VENUE_INFO.openFrom}`}
+            </span>
+          </div>
 
           <button
             type="button"
             onClick={onOpenMyBookings}
-            className="min-h-[44px] inline-flex items-center gap-2 text-xs sm:text-sm font-semibold uppercase tracking-wide text-[var(--text-primary)] hover:text-[var(--slot-free-fg)] transition-colors cursor-pointer whitespace-nowrap leading-none"
+            className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#0E151B]/80 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent-sport)] transition-colors cursor-pointer whitespace-nowrap leading-none"
           >
             <span>Mis Reservas</span>
-            <span className="font-mono-code text-xs font-semibold text-[var(--accent-sport)] tabular-nums">
-              [{bookingsCount}]
-            </span>
+            {bookingsCount > 0 ? (
+              <span className="font-mono-code rounded bg-[var(--slot-free-bg)] border border-[var(--slot-free-border)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--slot-free-fg)] tabular-nums">
+                {bookingsCount}
+              </span>
+            ) : null}
           </button>
         </nav>
       </div>

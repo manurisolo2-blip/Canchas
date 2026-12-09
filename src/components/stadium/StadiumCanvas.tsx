@@ -5,15 +5,18 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
-import type { CameraPresetId } from "@/data/mockCourts";
+import type { CameraPresetId, LightingMode } from "@/data/mockCourts";
 
 interface StadiumCanvasProps {
   cameraPreset: CameraPresetId;
+  lightingMode: LightingMode;
   isDesktop: boolean;
+  isInteractive: boolean;
+  reducedMotion: boolean;
   frameloop: "always" | "demand";
+  onFirstInteract?: () => void;
 }
 
-const STRIPE_COUNT = 14;
 const PITCH_HALF_L = 6.5;
 const PITCH_HALF_W = 3.75;
 
@@ -21,24 +24,109 @@ function getPresetPose(
   preset: CameraPresetId,
   isDesktop: boolean
 ): { position: [number, number, number]; target: [number, number, number] } {
-  const offsetX = isDesktop ? -1.85 : 0;
+  const offsetX = isDesktop ? -1.4 : 0;
 
   if (preset === "arco") {
     return {
-      position: [10.8, 3.1, 4.6],
-      target: [isDesktop ? -1.1 : 0, 0.25, 0],
+      position: [11.2, 3.2, 4.8],
+      target: [isDesktop ? -0.9 : 0, 0.25, 0],
     };
   }
   if (preset === "cenital") {
     return {
-      position: [offsetX, 15.8, 3.2],
+      position: [offsetX, 15.6, 3.4],
       target: [offsetX, 0, 0],
     };
   }
   return {
-    position: [isDesktop ? 8.8 : 10.6, isDesktop ? 7.6 : 8.4, isDesktop ? 11.2 : 11.4],
+    position: [
+      isDesktop ? 9.2 : 10.6,
+      isDesktop ? 7.6 : 8.4,
+      isDesktop ? 11.4 : 11.4,
+    ],
     target: [offsetX, 0, 0.2],
   };
+}
+
+function createTurfTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    const stripeCount = 14;
+    const stripeW = canvas.width / stripeCount;
+
+    for (let i = 0; i < stripeCount; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "#0D3B22" : "#134C2C";
+      ctx.fillRect(i * stripeW, 0, stripeW + 1, canvas.height);
+    }
+
+    // Micro-rugosidad procedural de césped sintético (evita plástico liso)
+    for (let i = 0; i < 18000; i++) {
+      const x = ((i * 73) % 1024);
+      const y = ((i * 139 + Math.floor(i / 1024) * 31) % 512);
+      ctx.fillStyle =
+        i % 3 === 0 ? "rgba(255, 255, 255, 0.032)" : "rgba(4, 18, 10, 0.09)";
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function createBillboardTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    ctx.fillStyle = "#0E151B";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = "#1E8E49";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+
+    ctx.fillStyle = "#22E56B";
+    ctx.fillRect(36, 36, 14, 56);
+
+    ctx.fillStyle = "#F3F7FA";
+    ctx.font = "800 54px sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.fillText("LA CANCHA ARENA", 74, 66);
+
+    ctx.fillStyle = "#8298AC";
+    ctx.font = "600 28px monospace";
+    ctx.fillText("F7 · RÍO TERCERO", 710, 66);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function createContactShadowTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    const grad = ctx.createRadialGradient(256, 256, 70, 256, 256, 252);
+    grad.addColorStop(0, "rgba(2, 5, 7, 0.85)");
+    grad.addColorStop(0.65, "rgba(4, 8, 11, 0.45)");
+    grad.addColorStop(1, "rgba(7, 11, 14, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+  }
+
+  return new THREE.CanvasTexture(canvas);
 }
 
 function GoalStructure({ side }: { side: -1 | 1 }) {
@@ -51,7 +139,6 @@ function GoalStructure({ side }: { side: -1 | 1 }) {
 
   return (
     <group position={[xPos, 0.02, 0]}>
-      {/* Postes y travesaño */}
       <mesh position={[0, goalHeight / 2, -goalWidth / 2]} castShadow>
         <cylinderGeometry args={[postRadius, postRadius, goalHeight, 12]} />
         <meshStandardMaterial color="#F3F7FA" roughness={0.35} metalness={0.45} />
@@ -71,7 +158,6 @@ function GoalStructure({ side }: { side: -1 | 1 }) {
         <meshStandardMaterial color="#F3F7FA" roughness={0.35} metalness={0.45} />
       </mesh>
 
-      {/* Estructura trasera */}
       <mesh position={[backDir * goalDepth, goalHeight / 2, -goalWidth / 2]}>
         <cylinderGeometry args={[0.022, 0.022, goalHeight, 8]} />
         <meshStandardMaterial color="#8298AC" roughness={0.5} metalness={0.4} />
@@ -95,13 +181,12 @@ function GoalStructure({ side }: { side: -1 | 1 }) {
         <meshStandardMaterial color="#8298AC" roughness={0.5} metalness={0.4} />
       </mesh>
 
-      {/* Red sutil */}
       <mesh position={[backDir * goalDepth, goalHeight / 2, 0]}>
         <boxGeometry args={[0.02, goalHeight, goalWidth]} />
         <meshStandardMaterial
           color="#DCE8F2"
           transparent
-          opacity={0.2}
+          opacity={0.22}
           roughness={0.85}
           wireframe
         />
@@ -111,7 +196,7 @@ function GoalStructure({ side }: { side: -1 | 1 }) {
         <meshStandardMaterial
           color="#DCE8F2"
           transparent
-          opacity={0.18}
+          opacity={0.2}
           roughness={0.85}
           wireframe
         />
@@ -121,7 +206,7 @@ function GoalStructure({ side }: { side: -1 | 1 }) {
         <meshStandardMaterial
           color="#DCE8F2"
           transparent
-          opacity={0.18}
+          opacity={0.2}
           roughness={0.85}
           wireframe
         />
@@ -131,7 +216,7 @@ function GoalStructure({ side }: { side: -1 | 1 }) {
         <meshStandardMaterial
           color="#DCE8F2"
           transparent
-          opacity={0.18}
+          opacity={0.2}
           roughness={0.85}
           wireframe
         />
@@ -142,18 +227,49 @@ function GoalStructure({ side }: { side: -1 | 1 }) {
 
 function PitchF7Scene({
   cameraPreset,
+  lightingMode,
   isDesktop,
-}: {
-  cameraPreset: CameraPresetId;
-  isDesktop: boolean;
-}) {
+  isInteractive,
+  reducedMotion,
+  onFirstInteract,
+}: Omit<StadiumCanvasProps, "frameloop">) {
   const { camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const stadiumGroupRef = useRef<THREE.Group>(null);
   const ballRef = useRef<THREE.Mesh>(null);
-  const desiredPosRef = useRef(new THREE.Vector3(8.8, 7.6, 11.2));
-  const desiredTargetRef = useRef(new THREE.Vector3(-1.85, 0, 0.2));
+  const hemiRef = useRef<THREE.HemisphereLight>(null);
+  const dirRef = useRef<THREE.DirectionalLight>(null);
+  const pointRefs = useRef<(THREE.PointLight | null)[]>([]);
+  const ledMatRefs = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
+  const coneMatRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const coneMeshRefs = useRef<(THREE.Mesh | null)[]>([]);
+
+  const desiredPosRef = useRef(new THREE.Vector3(9.2, 7.6, 11.4));
+  const desiredTargetRef = useRef(new THREE.Vector3(-1.4, 0, 0.2));
   const isTransitioningRef = useRef(false);
+  const hasFiredInteractRef = useRef(false);
   const elapsedRef = useRef(0);
+  const nightBlendRef = useRef(lightingMode === "night" ? 1 : 0);
+
+  // Colores reutilizados en refs (cero allocations en useFrame)
+  const nightSkyColor = useMemo(() => new THREE.Color("#9FD4FF"), []);
+  const afternoonSkyColor = useMemo(() => new THREE.Color("#FFE0B5"), []);
+  const nightGroundColor = useMemo(() => new THREE.Color("#081910"), []);
+  const afternoonGroundColor = useMemo(() => new THREE.Color("#1C3B24"), []);
+  const nightDirColor = useMemo(() => new THREE.Color("#EBF7FF"), []);
+  const afternoonDirColor = useMemo(() => new THREE.Color("#FFD499"), []);
+
+  const turfTexture = useMemo(() => createTurfTexture(), []);
+  const billboardTexture = useMemo(() => createBillboardTexture(), []);
+  const shadowTexture = useMemo(() => createContactShadowTexture(), []);
+
+  useEffect(() => {
+    return () => {
+      turfTexture.dispose();
+      billboardTexture.dispose();
+      shadowTexture.dispose();
+    };
+  }, [turfTexture, billboardTexture, shadowTexture]);
 
   useEffect(() => {
     const pose = getPresetPose(cameraPreset, isDesktop);
@@ -166,6 +282,7 @@ function PitchF7Scene({
     const dt = Math.min(delta, 0.05);
     elapsedRef.current += dt;
 
+    // Interpolar cámara al preset elegido
     if (isTransitioningRef.current && controlsRef.current) {
       const alpha = Math.min(1, dt * 4.5);
       camera.position.lerp(desiredPosRef.current, alpha);
@@ -180,19 +297,77 @@ function PitchF7Scene({
       }
     }
 
+    // Rotación automática muy suave cuando en móvil está bloqueado para evitar scroll-trap
+    if (stadiumGroupRef.current) {
+      const targetRotY =
+        !isInteractive && !reducedMotion
+          ? Math.sin(elapsedRef.current * 0.35) * 0.12
+          : 0;
+      stadiumGroupRef.current.rotation.y = THREE.MathUtils.lerp(
+        stadiumGroupRef.current.rotation.y,
+        targetRotY,
+        Math.min(1, dt * 3)
+      );
+    }
+
     if (ballRef.current) {
       ballRef.current.rotation.y = elapsedRef.current * 0.25;
     }
-  });
 
-  const stripeIndices = useMemo(
-    () => Array.from({ length: STRIPE_COUNT }, (_, i) => i),
-    []
-  );
+    // Transición suave Tarde Valle <-> Noche Reflectores Pico
+    const targetNight = lightingMode === "night" ? 1 : 0;
+    nightBlendRef.current = THREE.MathUtils.lerp(
+      nightBlendRef.current,
+      targetNight,
+      Math.min(1, dt * 4.2)
+    );
+    const n = nightBlendRef.current;
+
+    if (hemiRef.current) {
+      hemiRef.current.intensity = THREE.MathUtils.lerp(1.65, 1.15, n);
+      hemiRef.current.color
+        .copy(afternoonSkyColor)
+        .lerp(nightSkyColor, n);
+      hemiRef.current.groundColor
+        .copy(afternoonGroundColor)
+        .lerp(nightGroundColor, n);
+    }
+
+    if (dirRef.current) {
+      dirRef.current.intensity = THREE.MathUtils.lerp(2.85, 2.25, n);
+      dirRef.current.color
+        .copy(afternoonDirColor)
+        .lerp(nightDirColor, n);
+      dirRef.current.position.set(
+        THREE.MathUtils.lerp(14, 9, n),
+        THREE.MathUtils.lerp(10.5, 17, n),
+        THREE.MathUtils.lerp(13, 11, n)
+      );
+    }
+
+    pointRefs.current.forEach((light) => {
+      if (!light) return;
+      light.intensity = THREE.MathUtils.lerp(0.25, 4.8, n);
+    });
+
+    ledMatRefs.current.forEach((mat) => {
+      if (!mat) return;
+      mat.emissiveIntensity = THREE.MathUtils.lerp(0.2, 2.3, n);
+    });
+
+    coneMatRefs.current.forEach((mat, idx) => {
+      if (!mat) return;
+      const op = THREE.MathUtils.lerp(0, 0.085, n);
+      mat.opacity = op;
+      const mesh = coneMeshRefs.current[idx];
+      if (mesh) {
+        mesh.visible = op > 0.004;
+      }
+    });
+  });
 
   const fullL = PITCH_HALF_L * 2;
   const fullW = PITCH_HALF_W * 2;
-  const stripeW = fullL / STRIPE_COUNT;
 
   const corners: [number, number][] = [
     [-PITCH_HALF_L - 0.85, -PITCH_HALF_W - 0.85],
@@ -201,10 +376,16 @@ function PitchF7Scene({
     [PITCH_HALF_L + 0.85, PITCH_HALF_W + 0.85],
   ];
 
+  const fencePostsX = useMemo(
+    () => [-6.8, -4.5, -2.25, 0, 2.25, 4.5, 6.8],
+    []
+  );
+
   return (
     <>
       <OrbitControls
         ref={controlsRef}
+        enabled={isInteractive}
         enableZoom={false}
         enablePan={false}
         enableDamping
@@ -214,44 +395,58 @@ function PitchF7Scene({
         maxPolarAngle={Math.PI / 2.35}
         onStart={() => {
           isTransitioningRef.current = false;
+          if (!hasFiredInteractRef.current) {
+            hasFiredInteractRef.current = true;
+            onFirstInteract?.();
+          }
         }}
       />
 
-      <group position={[0, -0.35, 0]}>
-        {/* Iluminación física de estadio nocturno */}
-        <hemisphereLight args={["#B8E4FF", "#0A1E13", 1.3]} />
-        <directionalLight
-          position={[9, 17, 11]}
-          intensity={2.4}
-          color="#F3F7FA"
-          castShadow
-          shadow-mapSize={[1024, 1024]}
+      <group ref={stadiumGroupRef} position={[0, -0.35, 0]}>
+        <hemisphereLight
+          ref={hemiRef}
+          args={["#9FD4FF", "#081910", 1.15]}
         />
-        <directionalLight position={[-10, 8, -8]} intensity={0.7} color="#38BDF8" />
+        <directionalLight
+          ref={dirRef}
+          position={[9, 17, 11]}
+          intensity={2.25}
+          color="#EBF7FF"
+          castShadow
+          shadow-mapSize={[512, 512]}
+        />
 
-        {/* Suelo extendido que se funde con el fog del canvas */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.16, 0]} receiveShadow>
+        {/* Suelo extendido fundido sin costuras */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.17, 0]} receiveShadow>
           <planeGeometry args={[90, 90]} />
-          <meshStandardMaterial color="#070B0E" roughness={0.95} />
+          <meshStandardMaterial color="#070B0E" roughness={0.96} />
         </mesh>
 
-        {/* Contrapiso perimetral sobrio */}
+        {/* Sombra de contacto suave debajo de la cancha */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.162, 0]}>
+          <planeGeometry args={[fullL + 5.2, fullW + 5.2]} />
+          <meshBasicMaterial
+            map={shadowTexture}
+            transparent
+            depthWrite={false}
+          />
+        </mesh>
+
+        {/* Contrapiso perimetral */}
         <mesh position={[0, -0.09, 0]} receiveShadow>
           <boxGeometry args={[fullL + 1.8, 0.14, fullW + 1.8]} />
           <meshStandardMaterial color="#0C141A" roughness={0.9} metalness={0.08} />
         </mesh>
 
-        {/* Franjas alternadas de césped sintético FIFA */}
-        {stripeIndices.map((idx) => {
-          const x = -PITCH_HALF_L + stripeW * (idx + 0.5);
-          const color = idx % 2 === 0 ? "#0D3B22" : "#134C2C";
-          return (
-            <mesh key={idx} position={[x, 0.005, 0]} receiveShadow>
-              <boxGeometry args={[stripeW + 0.004, 0.02, fullW]} />
-              <meshStandardMaterial color={color} roughness={0.9} metalness={0.03} />
-            </mesh>
-          );
-        })}
+        {/* Césped sintético FIFA con textura procedural de franjas y rugosidad */}
+        <mesh position={[0, 0.006, 0]} receiveShadow>
+          <boxGeometry args={[fullL, 0.02, fullW]} />
+          <meshStandardMaterial
+            map={turfTexture}
+            roughness={0.92}
+            metalness={0.02}
+          />
+        </mesh>
 
         {/* Líneas blancas reglamentarias F7 */}
         <group position={[0, 0.022, 0]}>
@@ -272,7 +467,6 @@ function PitchF7Scene({
             <meshStandardMaterial color="#F3F7FA" roughness={0.45} />
           </mesh>
 
-          {/* Línea media y círculo central */}
           <mesh position={[0, 0, 0]}>
             <boxGeometry args={[0.075, 0.01, fullW - 0.16]} />
             <meshStandardMaterial color="#F3F7FA" roughness={0.45} />
@@ -286,7 +480,6 @@ function PitchF7Scene({
             <meshStandardMaterial color="#F3F7FA" roughness={0.45} />
           </mesh>
 
-          {/* Áreas F7 */}
           {([-1, 1] as const).map((side) => {
             const edgeX = side * (PITCH_HALF_L - 0.08);
             const areaD = 1.75;
@@ -322,13 +515,58 @@ function PitchF7Scene({
         <GoalStructure side={-1} />
         <GoalStructure side={1} />
 
-        {/* Pelota apoyada sobre el punto central */}
+        {/* Alambrado perimetral muy fino */}
+        <group position={[0, 0, 0]}>
+          {fencePostsX.map((px) => (
+            <group key={px}>
+              <mesh position={[px, 0.48, -PITCH_HALF_W - 0.45]}>
+                <cylinderGeometry args={[0.02, 0.02, 0.96, 6]} />
+                <meshStandardMaterial color="#384B5C" metalness={0.6} roughness={0.4} />
+              </mesh>
+              <mesh position={[px, 0.48, PITCH_HALF_W + 0.45]}>
+                <cylinderGeometry args={[0.02, 0.02, 0.96, 6]} />
+                <meshStandardMaterial color="#384B5C" metalness={0.6} roughness={0.4} />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, 0.56, -PITCH_HALF_W - 0.45]}>
+            <boxGeometry args={[fullL + 0.6, 0.85, 0.015]} />
+            <meshStandardMaterial
+              color="#7B8E9F"
+              transparent
+              opacity={0.11}
+              wireframe
+            />
+          </mesh>
+          <mesh position={[0, 0.56, PITCH_HALF_W + 0.45]}>
+            <boxGeometry args={[fullL + 0.6, 0.85, 0.015]} />
+            <meshStandardMaterial
+              color="#7B8E9F"
+              transparent
+              opacity={0.11}
+              wireframe
+            />
+          </mesh>
+        </group>
+
+        {/* Cartelera perimetral luminosa discreta */}
+        <mesh position={[0, 0.24, -PITCH_HALF_W - 0.34]}>
+          <boxGeometry args={[4.4, 0.44, 0.08]} />
+          <meshStandardMaterial
+            map={billboardTexture}
+            emissive="#10B954"
+            emissiveIntensity={0.22}
+            roughness={0.5}
+          />
+        </mesh>
+
+        {/* Pelota en el círculo central */}
         <mesh ref={ballRef} position={[0, 0.19, 0]} castShadow>
           <sphereGeometry args={[0.16, 20, 20]} />
           <meshStandardMaterial color="#F3F7FA" roughness={0.35} metalness={0.05} />
         </mesh>
 
-        {/* 4 Torres LED de acero en las esquinas */}
+        {/* 4 Torres LED con conos de luz volumétricos */}
         {corners.map(([tx, tz], idx) => {
           const yaw = Math.atan2(-tx, -tz);
           return (
@@ -338,24 +576,52 @@ function PitchF7Scene({
                 <meshStandardMaterial color="#1E2B37" metalness={0.65} roughness={0.4} />
               </mesh>
               <mesh position={[0, 3.85, 0.08]} rotation={[0.45, 0, 0]}>
-                <boxGeometry args={[0.8, 0.25, 0.14]} />
+                <boxGeometry args={[0.84, 0.26, 0.14]} />
                 <meshStandardMaterial color="#16212B" metalness={0.5} roughness={0.4} />
               </mesh>
               <mesh position={[0, 3.83, 0.16]} rotation={[0.45, 0, 0]}>
-                <planeGeometry args={[0.7, 0.17]} />
+                <planeGeometry args={[0.72, 0.17]} />
                 <meshStandardMaterial
+                  ref={(el) => {
+                    ledMatRefs.current[idx] = el;
+                  }}
                   color="#F3F7FA"
                   emissive="#D9F4FF"
-                  emissiveIntensity={2.1}
+                  emissiveIntensity={2.3}
                 />
               </mesh>
               <pointLight
+                ref={(el) => {
+                  pointRefs.current[idx] = el;
+                }}
                 position={[0, 3.55, 0.85]}
-                intensity={4.2}
+                intensity={4.8}
                 distance={14}
                 decay={1.7}
                 color="#EBF8FF"
               />
+
+              {/* Cono volumétrico translúcido hacia el centro del campo */}
+              <mesh
+                ref={(el) => {
+                  coneMeshRefs.current[idx] = el;
+                }}
+                position={[0, 2.15, 2.35]}
+                rotation={[Math.PI / 3.1, 0, 0]}
+              >
+                <coneGeometry args={[2.35, 5.2, 24, 1, true]} />
+                <meshBasicMaterial
+                  ref={(el) => {
+                    coneMatRefs.current[idx] = el;
+                  }}
+                  color="#BCEBFF"
+                  transparent
+                  opacity={0.085}
+                  side={THREE.DoubleSide}
+                  depthWrite={false}
+                  blending={THREE.AdditiveBlending}
+                />
+              </mesh>
             </group>
           );
         })}
@@ -366,16 +632,20 @@ function PitchF7Scene({
 
 export function StadiumCanvas({
   cameraPreset,
+  lightingMode,
   isDesktop,
+  isInteractive,
+  reducedMotion,
   frameloop,
+  onFirstInteract,
 }: StadiumCanvasProps) {
   return (
     <Canvas
       dpr={[1, 2]}
-      shadows
+      shadows={{ enabled: true, type: THREE.PCFShadowMap }}
       frameloop={frameloop}
       camera={{
-        position: isDesktop ? [8.8, 7.6, 11.2] : [10.6, 8.4, 11.4],
+        position: isDesktop ? [9.2, 7.6, 11.4] : [10.6, 8.4, 11.4],
         fov: 35,
         near: 0.1,
         far: 120,
@@ -385,7 +655,14 @@ export function StadiumCanvas({
     >
       <color attach="background" args={["#070B0E"]} />
       <fog attach="fog" args={["#070B0E", 22, 46]} />
-      <PitchF7Scene cameraPreset={cameraPreset} isDesktop={isDesktop} />
+      <PitchF7Scene
+        cameraPreset={cameraPreset}
+        lightingMode={lightingMode}
+        isDesktop={isDesktop}
+        isInteractive={isInteractive}
+        reducedMotion={reducedMotion}
+        onFirstInteract={onFirstInteract}
+      />
     </Canvas>
   );
 }

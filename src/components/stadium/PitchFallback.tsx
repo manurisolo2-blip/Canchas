@@ -1,15 +1,34 @@
 "use client";
 
-export function PitchFallback() {
+import type { LightingMode } from "@/data/mockCourts";
+
+export function PitchFallback({
+  lightingMode = "night",
+}: {
+  lightingMode?: LightingMode;
+}) {
+  const isAfternoon = lightingMode === "afternoon";
+
   return (
     <div
       className="relative h-full w-full overflow-hidden bg-[var(--bg-canvas)] flex items-center justify-center lg:justify-end lg:pr-12"
       role="img"
-      aria-label="Plano nocturno de la cancha de Fútbol 7"
+      aria-label="Plano de la cancha de Fútbol 7"
     >
+      {/* Glow ambiental suave detrás del campo */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage: isAfternoon
+            ? "radial-gradient(55% 55% at 62% 50%, rgba(251, 191, 36, 0.14), transparent 70%)"
+            : "radial-gradient(55% 55% at 62% 50%, rgba(16, 185, 84, 0.16), transparent 70%)",
+        }}
+      />
+
       <svg
         viewBox="0 0 640 380"
-        className="h-full w-full max-w-[640px] opacity-90"
+        className="relative z-10 h-full w-full max-w-[620px] opacity-90"
         fill="none"
       >
         <defs>
@@ -97,7 +116,13 @@ export function PitchFallback() {
           [26, 348],
           [614, 348],
         ].map(([cx, cy], idx) => (
-          <circle key={idx} cx={cx} cy={cy} r="5" fill="#F3F7FA" />
+          <circle
+            key={idx}
+            cx={cx}
+            cy={cy}
+            r={isAfternoon ? "3.5" : "5"}
+            fill={isAfternoon ? "#FBBF24" : "#F3F7FA"}
+          />
         ))}
       </svg>
     </div>

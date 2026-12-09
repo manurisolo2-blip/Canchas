@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowDown, ArrowUpRight, Rotate3D } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Zap } from "lucide-react";
 import {
-  CAMERA_PRESETS,
   COURT_F7,
   VENUE_INFO,
   type CameraPresetId,
+  type DayOption,
+  type LightingMode,
   type TimeSlot,
 } from "@/data/mockCourts";
 import { formatARS } from "@/lib/bookingUtils";
@@ -13,192 +14,146 @@ import { StadiumStage } from "@/components/stadium/StadiumStage";
 
 interface HeroSectionProps {
   cameraPreset: CameraPresetId;
+  lightingMode: LightingMode;
   onChangeCameraPreset: (preset: CameraPresetId) => void;
-  nextAvailableSlot: TimeSlot | null;
+  nextAvailable: { slot: TimeSlot; day: DayOption; dayIndex: number } | null;
   onJumpToSlots: () => void;
-  onQuickBookSlot: (slot: TimeSlot) => void;
+  onQuickBookNext: () => void;
 }
 
 export function HeroSection({
   cameraPreset,
+  lightingMode,
   onChangeCameraPreset,
-  nextAvailableSlot,
+  nextAvailable,
   onJumpToSlots,
-  onQuickBookSlot,
+  onQuickBookNext,
 }: HeroSectionProps) {
-  const vallePerPlayer = Math.ceil(COURT_F7.vallePrice / COURT_F7.playersCount);
-  const primePerPlayer = Math.ceil(COURT_F7.primePrice / COURT_F7.playersCount);
+  const nextLabel = nextAvailable
+    ? nextAvailable.day.isToday
+      ? `Hoy ${nextAvailable.slot.timeLabel}`
+      : nextAvailable.day.isTomorrow
+        ? `Mañana ${nextAvailable.slot.timeLabel}`
+        : `${nextAvailable.day.dayName} ${nextAvailable.day.dayNumber} · ${nextAvailable.slot.timeLabel}`
+    : null;
 
   return (
     <section id="top" className="relative bg-[var(--bg-canvas)]">
       {/* Hero inmersivo full-bleed 3D */}
-      <div className="relative lg:h-[82svh] lg:min-h-[580px] lg:max-h-[760px] flex flex-col lg:justify-end">
-        {/* Escena 3D: arriba full-bleed en móvil, fondo edge-to-edge en desktop */}
-        <div className="relative h-[340px] sm:h-[400px] w-full lg:absolute lg:inset-0 lg:h-full">
-          <StadiumStage cameraPreset={cameraPreset} />
+      <div className="relative lg:h-[82svh] lg:min-h-[580px] lg:max-h-[760px] flex flex-col lg:justify-end pt-[var(--banner-height)] lg:pt-0">
+        {/* Escena 3D sin bordes rígidos */}
+        <div className="relative h-[290px] sm:h-[340px] w-full lg:absolute lg:inset-0 lg:h-full">
+          <StadiumStage
+            cameraPreset={cameraPreset}
+            lightingMode={lightingMode}
+            onChangeCameraPreset={onChangeCameraPreset}
+          />
 
-          {/* Fundido direccional en desktop para lectura sin bordes */}
+          {/* Fundido direccional en desktop para jerarquía editorial */}
           <div
             aria-hidden="true"
             className="pointer-events-none hidden lg:block absolute inset-0"
             style={{
               backgroundImage:
-                "linear-gradient(90deg, #070B0E 12%, rgba(7,11,14,0.82) 42%, rgba(7,11,14,0.12) 76%, rgba(7,11,14,0.02) 100%)",
+                "linear-gradient(90deg, #070B0E 14%, rgba(7,11,14,0.82) 42%, rgba(7,11,14,0.12) 76%, rgba(7,11,14,0.02) 100%)",
             }}
           />
 
-          {/* Fundido inferior hacia el canvas */}
+          {/* Fundido inferior al canvas */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 lg:h-40"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 lg:h-36"
             style={{
               backgroundImage:
-                "linear-gradient(to top, #070B0E 4%, rgba(7,11,14,0.65) 45%, transparent 100%)",
+                "linear-gradient(to top, #070B0E 4%, rgba(7,11,14,0.65) 48%, transparent 100%)",
             }}
           />
         </div>
 
-        {/* Capa editorial anclada a la izquierda */}
-        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-5 pb-10 pt-2 lg:px-12 lg:pb-14">
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
-            <div className="max-w-2xl min-w-0 flex flex-col items-start gap-4">
-              <p className="font-mono-code text-xs uppercase tracking-widest text-[var(--text-muted)]">
-                {VENUE_INFO.address}
-              </p>
+        {/* Contenido editorial izquierdo */}
+        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 pb-8 pt-2 sm:px-6 lg:px-12 lg:pb-14">
+          <div className="max-w-2xl min-w-0 flex flex-col items-start gap-4">
+            <p className="font-mono-code text-xs uppercase tracking-widest text-[var(--text-muted)]">
+              {VENUE_INFO.address}
+            </p>
 
-              <h1
-                className="font-display text-5xl sm:text-7xl lg:text-[84px] font-extrabold uppercase leading-[1.02] tracking-[-0.02em] text-[var(--text-primary)] min-w-0"
-                style={{ overflowWrap: "anywhere" }}
+            <h1
+              className="font-display text-5xl sm:text-7xl lg:text-[84px] font-extrabold uppercase leading-[1.02] tracking-[-0.02em] text-[var(--text-primary)] min-w-0"
+              style={{ overflowWrap: "anywhere" }}
+            >
+              FÚTBOL 7
+              <br />
+              BAJO REFLECTORES
+              <span className="text-[var(--accent-sport)]">.</span>
+            </h1>
+
+            <p className="max-w-[46ch] text-sm sm:text-base leading-relaxed text-[var(--text-secondary)]">
+              Cancha única de{" "}
+              <strong className="font-semibold text-[var(--text-primary)]">
+                {COURT_F7.dimensionsLabel}
+              </strong>{" "}
+              para {COURT_F7.playersCount} jugadores. Reservás sin seña; pelota,
+              pecheras, duchas y cochera van incluidos.
+            </p>
+
+            <div className="mt-1 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={onJumpToSlots}
+                className="min-h-[48px] rounded-xl bg-[var(--accent-sport)] hover:bg-[var(--accent-sport-hover)] active:scale-[0.98] text-[var(--accent-sport-ink)] font-display text-xl font-extrabold uppercase tracking-wide px-7 py-2.5 transition-[background-color,transform] duration-100 cursor-pointer inline-flex items-center gap-2 whitespace-nowrap leading-none"
               >
-                FÚTBOL 7
-                <br />
-                <span className="text-[var(--accent-sport)]">
-                  BAJO REFLECTORES.
-                </span>
-              </h1>
+                <span>Ver turnos de hoy</span>
+                <ArrowDown className="h-5 w-5" aria-hidden="true" />
+              </button>
 
-              <p className="max-w-[46ch] text-sm sm:text-base leading-relaxed text-[var(--text-secondary)]">
-                Cancha única de{" "}
-                <strong className="font-semibold text-[var(--text-primary)]">
-                  {COURT_F7.dimensionsLabel}
-                </strong>{" "}
-                para {COURT_F7.playersCount} jugadores. Confirmás online sin
-                seña; pelota, pecheras, duchas y cochera están incluidos.
-              </p>
-
-              <div className="mt-1 flex flex-wrap items-center gap-x-6 gap-y-3">
+              {nextAvailable && nextLabel ? (
                 <button
                   type="button"
-                  onClick={onJumpToSlots}
-                  className="min-h-[48px] rounded-[2px] bg-[var(--accent-sport)] hover:bg-[var(--accent-sport-hover)] active:scale-[0.98] text-[var(--accent-sport-ink)] font-display text-xl font-extrabold uppercase tracking-wide px-7 py-2.5 transition-[background-color,transform] duration-100 cursor-pointer inline-flex items-center gap-2 whitespace-nowrap leading-none"
+                  onClick={onQuickBookNext}
+                  className="stadium-panel min-h-[48px] rounded-xl bg-[#0E151B]/90 hover:bg-[#16212B] hover:border-[var(--slot-free-border)] active:scale-[0.98] px-4 py-2.5 text-left transition-[background-color,border-color,transform] duration-100 cursor-pointer inline-flex items-center gap-2.5 whitespace-nowrap"
                 >
-                  <span>Ver turnos de hoy</span>
-                  <ArrowDown className="h-5 w-5" aria-hidden="true" />
+                  <Zap
+                    className="h-4 w-4 text-[var(--slot-free-fg)] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] tabular-nums">
+                    Próximo libre: {nextLabel} ·{" "}
+                    <span className="text-[var(--slot-free-fg)]">
+                      {formatARS(nextAvailable.slot.price)}
+                    </span>
+                  </span>
+                  <ArrowUpRight
+                    className="h-4 w-4 text-[var(--slot-free-fg)] shrink-0"
+                    aria-hidden="true"
+                  />
                 </button>
-
-                {nextAvailableSlot ? (
-                  <button
-                    type="button"
-                    onClick={() => onQuickBookSlot(nextAvailableSlot)}
-                    className="min-h-[44px] inline-flex items-center gap-2 text-left text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--slot-free-fg)] transition-colors cursor-pointer whitespace-nowrap leading-none"
-                  >
-                    <span className="font-mono-code text-xs uppercase text-[var(--text-muted)]">
-                      Próximo libre:
-                    </span>
-                    <span className="tabular-nums text-[var(--slot-free-fg)]">
-                      Hoy {nextAvailableSlot.timeLabel} ·{" "}
-                      {formatARS(nextAvailableSlot.price)}
-                    </span>
-                    <ArrowUpRight className="h-4 w-4 text-[var(--slot-free-fg)]" aria-hidden="true" />
-                  </button>
-                ) : null}
-              </div>
-            </div>
-
-            {/* Controles sobrios de cámara 3D en desktop (sin tarjetas) */}
-            <div className="hidden lg:flex flex-wrap items-center gap-5 lg:pb-1">
-              <div
-                className="flex items-center gap-4"
-                role="group"
-                aria-label="Ángulos de vista de la cancha"
-              >
-                {CAMERA_PRESETS.map((preset) => {
-                  const active = cameraPreset === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => onChangeCameraPreset(preset.id)}
-                      aria-pressed={active}
-                      className={`min-h-[44px] border-b-2 pb-1 text-xs font-mono-code uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap leading-none ${
-                        active
-                          ? "border-[var(--accent-sport)] text-[var(--text-primary)]"
-                          : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] whitespace-nowrap">
-                <Rotate3D className="h-3.5 w-3.5 text-[var(--slot-free-fg)]" aria-hidden="true" />
-                Arrastrá para rotar
-              </span>
+              ) : null}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Franja Scoreboard full-bleed (cero tarjetas) */}
-      <div className="border-y border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <div className="mx-auto grid max-w-[1440px] grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-subtle)]">
-          <div className="px-5 py-4 lg:px-8 lg:py-5 flex flex-col gap-1">
-            <span className="font-mono-code text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-              Tarde Valle · 14 a 18 hs
-            </span>
-            <div className="flex items-baseline gap-2.5">
-              <span className="tabular-nums font-display text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)]">
-                {formatARS(COURT_F7.vallePrice)}
-              </span>
-              <span className="tabular-nums text-xs text-[var(--text-secondary)]">
-                {formatARS(vallePerPlayer)} c/u
-              </span>
-            </div>
-          </div>
-
-          <div className="px-5 py-4 lg:px-8 lg:py-5 flex flex-col gap-1">
-            <span className="font-mono-code text-[11px] uppercase tracking-wider text-[var(--slot-peak-fg)]">
-              Noche Pico · 19 a 23 hs
-            </span>
-            <div className="flex items-baseline gap-2.5">
-              <span className="tabular-nums font-display text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)]">
-                {formatARS(COURT_F7.primePrice)}
-              </span>
-              <span className="tabular-nums text-xs text-[var(--text-secondary)]">
-                {formatARS(primePerPlayer)} c/u
-              </span>
-            </div>
-          </div>
-
-          <div className="px-5 py-4 lg:px-8 lg:py-5 flex flex-col gap-1">
-            <span className="font-mono-code text-[11px] uppercase tracking-wider text-[var(--slot-free-fg)]">
-              Todo incluido
-            </span>
-            <span className="text-sm sm:text-base font-semibold text-[var(--text-primary)]">
-              Pelota, 14 pecheras, duchas y cochera
-            </span>
-          </div>
-
-          <div className="px-5 py-4 lg:px-8 lg:py-5 flex flex-col gap-1">
-            <span className="font-mono-code text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-              Modalidad F7 · {COURT_F7.playersCount} jug.
-            </span>
-            <span className="text-sm sm:text-base font-semibold text-[var(--text-primary)]">
-              Sin seña · Pagás al llegar
-            </span>
-          </div>
+      {/* Línea única minimalista de 3 datos separados por divisores finos */}
+      <div className="border-y border-white/[0.06] bg-[#0E151B]/45">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6 lg:px-12 text-xs text-[var(--text-secondary)]">
+          <span className="font-mono-code uppercase tracking-wider">
+            {COURT_F7.dimensionsLabel} · Césped Sintético FIFA
+          </span>
+          <span
+            className="hidden sm:inline h-3.5 w-px bg-[var(--border-subtle)]"
+            aria-hidden="true"
+          />
+          <span className="font-mono-code uppercase tracking-wider tabular-nums">
+            Valle {formatARS(COURT_F7.vallePrice)} · Pico{" "}
+            {formatARS(COURT_F7.primePrice)}
+          </span>
+          <span
+            className="hidden sm:inline h-3.5 w-px bg-[var(--border-subtle)]"
+            aria-hidden="true"
+          />
+          <span className="font-mono-code uppercase tracking-wider text-[var(--slot-free-fg)]">
+            Sin seña · Todo incluido
+          </span>
         </div>
       </div>
     </section>

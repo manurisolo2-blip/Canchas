@@ -38,7 +38,7 @@
   --z-sticky: 200;
   --z-sticky-nav: 300;
   --z-modal: 400;
-  --banner-height: 64px;
+  --banner-height: 68px;
 }
 
 @theme inline {
@@ -69,13 +69,48 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Profundidad atmosférica sutil sin blobs */
+.stadium-ambient {
+  background-image:
+    radial-gradient(62% 48% at 72% 14%, rgba(16, 185, 84, 0.085), transparent 70%),
+    radial-gradient(50% 42% at 14% 58%, rgba(56, 189, 248, 0.045), transparent 72%);
+}
+
+/* Volumen sutil en tarjetas y paneles */
+.stadium-panel {
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Patrón rayado diagonal muy fino para turnos ocupados / pasados */
 .slot-occupied-pattern {
   background-color: var(--slot-busy-bg);
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(123, 142, 159, 0.1) 0 4px,
-    transparent 4px 10px
+    rgba(123, 142, 159, 0.07) 0 3px,
+    transparent 3px 9px
   );
+}
+
+/* Mapa embebido estilizado en modo oscuro */
+.dark-map-frame {
+  filter: invert(92%) hue-rotate(188deg) brightness(0.86) contrast(1.06) saturate(0.75);
+}
+
+/* Pulso sutil para indicador en vivo y reloj reservando */
+@keyframes pulse-soft {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2.2s ease-in-out infinite;
 }
 
 /* Anillo de foco instantáneo sin transición */
@@ -103,5 +138,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;
+  }
+  .animate-pulse-soft {
+    animation: none !important;
   }
 }
