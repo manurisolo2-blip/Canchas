@@ -1,0 +1,107 @@
+/* Hallmark · genre: atmospheric · macrostructure: Photographic Full-Bleed + Scoreboard · theme: Estadio Nocturno (DESIGN.md) · nav: N9 · footer: Ft5 · pre-emit critique: P5 H5 E5 S5 R5 V5 · contrast: pass (40-41) · slop: pass (42-45) · honest: pass (46) · chrome: pass (47) · tokens: pass (48) · responsive: pass (49) · icons: pass (30) · mobile: pass (34, 49, 50-57) */
+@import "tailwindcss";
+
+:root {
+  /* Superficies y texto (DESIGN.md) */
+  --bg-canvas: #070B0E;
+  --bg-surface: #0E151B;
+  --bg-elevated: #16212B;
+  --border-subtle: #233240;
+  --border-ui: #5B748C;
+  --focus-ring: #38BDF8;
+  --text-primary: #F3F7FA;
+  --text-secondary: #A7B8C8;
+  --text-muted: #8298AC;
+  --accent-sport: #22E56B;
+  --accent-sport-hover: #3CF080;
+  --accent-sport-ink: #04160A;
+  --accent-emerald: #10B954;
+
+  /* Estados de turno (WCAG 2.2 AA/AAA + Daltonismo Seguro) */
+  --slot-free-bg: #0D2618;
+  --slot-free-fg: #4DF38B;
+  --slot-free-border: #1E8E49;
+  --slot-peak-bg: #2A1E08;
+  --slot-peak-fg: #FBBF24;
+  --slot-peak-border: #B47B09;
+  --slot-fixed-bg: #0E2238;
+  --slot-fixed-fg: #38BDF8;
+  --slot-fixed-border: #1D76A8;
+  --slot-busy-bg: #12181E;
+  --slot-busy-fg: #7B8E9F;
+  --slot-alert-bg: #2D1216;
+  --slot-alert-fg: #FF7584;
+  --slot-alert-border: #E05263;
+
+  /* Escala z-index y layout */
+  --z-base: 1;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --banner-height: 64px;
+}
+
+@theme inline {
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--text-primary);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  overflow-x: clip;
+}
+
+.font-display {
+  font-family: var(--font-display), sans-serif;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.slot-occupied-pattern {
+  background-color: var(--slot-busy-bg);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(123, 142, 159, 0.1) 0 4px,
+    transparent 4px 10px
+  );
+}
+
+/* Anillo de foco instantáneo sin transición */
+*:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nav-translucent {
+    background-color: var(--bg-surface) !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+}
